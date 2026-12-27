@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Open_Sans } from "next/font/google";
 
+import { AuthProvider } from "./context/auth-context";
 import Footer from "./footer/footer";
 import Header from "./header/header";
 
@@ -24,9 +25,11 @@ export default function RootLayout({
 	return (
 		<html lang="en" className={`${openSans.variable} antialiased selection:bg-[#c4ffd9]`}>
 			<body className="min-h-screen flex flex-col">
-				<Header />
-				<div className="flex-1 flex flex-col">{children}</div>
-				<Footer />
+				<AuthProvider>
+					<Header />
+					<div className="flex-1 flex flex-col">{children}</div>
+					<Footer />
+				</AuthProvider>
 			</body>
 		</html>
 	);

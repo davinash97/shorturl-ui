@@ -1,74 +1,139 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import "./page.css";
 
-export default function Form() {
+import Button from "../component/button/button";
+import { useAuth } from "../context/auth-context";
+import { ApiError, createUserProfile, loginAccount, registerAccount } from "../lib/api";
+
+export default function SignupPage() {
+	const router = useRouter();
+	const { login } = useAuth();
 	const [formData, setFormData] = useState({
-		fname: "",
-		lname: "",
+		firstName: "",
+		lastName: "",
 		username: "",
 		password: "",
-		cpassword: "",
+		confirmPassword: "",
 	});
+	const [error, setError] = useState<string | null>(null);
+	const [submitting, setSubmitting] = useState(false);
 
-	const handleChange = (e: any) => {
-		const { id, value } = e.target;
+	const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+		const { name, value } = e.target;
+		setFormData((prev) => ({ ...prev, [name]: value }));
+	};
 
-		setFormData(prev => ({
-			...prev,
-			[id]: value
-		}))
-	}
-
-	const handleSubmit = async (e: any) => {
+	const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-		if (formData.password !== formData.cpassword) {
-			console.error("Passwords do not match");
-			window.alert("Password don't match");
+		setError(null);
+
+		const firstName = formData.firstName.trim();
+		const lastName = formData.lastName.trim();
+		const username = formData.username.trim();
+		const { password, confirmPassword } = formData;
+
+		if (!firstName || !lastName || !username || !password) {
+			setError("Please fill in all fields.");
+			return;
+		}
+		if (password !== confirmPassword) {
+			setError("Passwords do not match.");
+			return;
 		}
 
-		const sendForm = {
-			"first_name": formData.fname,
-			"last_name": formData.lname,
-			"username": formData.username,
-			"password": formData.password
-		};
-
-		const url = "http://localhost:8080/api/v1/auth";
-
-		// const credentials = btoa(`${formData.username}:${formData.password}`);
+		setSubmitting(true);
+		let loggedIn = false;
 		try {
-			const result = await fetch(url, {
-				method: "POST",
-				headers: {
-					"Content-Type": "application/json",
-				},
-				body: JSON.stringify(sendForm),
-			});
-			const data = await result.json();
-			console.log(data);
-			return data;
-		} catch (e) {
-			console.error(e);
+			await registerAccount(username, password);
+			const token = await loginAccount(username, password);
+			login(token);
+			loggedIn = true;
+			await createUserProfile({ first_name: firstName, last_name: lastName, password }, token);
+			router.push("/");
+		} catch (err) {
+			const message = err instanceof ApiError ? err.message : "Unable to complete sign up.";
+			if (loggedIn) {
+				setError(`Account created, but profile setup failed: ${message}. Finish it on the Profile page.`);
+			} else {
+				setError(message);
+			}
+		} finally {
+			setSubmitting(false);
 		}
 	};
 
 	return (
-		<div className="flex w-dvw h-dvh items-center justify-center">
-			<div className="flex flex-col gap-4 rounded-xl p-5 w-fit ">
-				<div className="flex flex-col w-fit gap-5">
-					<h1 className="w-full text-3xl text-center">Sign Up</h1>
-					<form className="h-full flex flex-col gap-4 justify-between">
-						<input id="fname" type="text" placeholder="First Name" value={formData.fname} onChange={handleChange} />
-						<input id="lname" type="text" placeholder="Last Name" value={formData.lname} onChange={handleChange} />
-						<input id="username" type="text" placeholder="Username" value={formData.username} onChange={handleChange} />
-						<input id="password" type="password" placeholder="Password" value={formData.password} onChange={handleChange} />
-						<input id="cpassword" type="password" placeholder="Confirm Password" value={formData.cpassword} onChange={handleChange} />
-						<button type="submit" onClick={handleSubmit} className="bg-green-500 text-green-100 cursor-pointer rounded-2xl py-3">Submit</button>
-					</form>
-				</div>
+		<main className="flex flex-1 items-center justify-center px-6 py-12">
+			<div className="w-full max-w-sm rounded-2xl bg-green-50 p-6 shadow-sm">
+				<h1 className="text-center text-3xl font-bold text-green-900">Sign Up</h1>
+				<form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+					<input
+						name="firstName"
+						type="text"
+						placeholder="First Name"
+						autoComplete="given-name"
+						value={formData.firstName}
+						onChange={handleChange}
+						className="rounded-xl border border-green-300 bg-white px-4 py-2.5 text-green-900 outline-none focus:border-green-600"
+					/>
+					<input
+						name="lastName"
+						type="text"
+						placeholder="Last Name"
+						autoComplete="family-name"
+						value={formData.lastName}
+						onChange={handleChange}
+						className="rounded-xl border border-green-300 bg-white px-4 py-2.5 text-green-900 outline-none focus:border-green-600"
+					/>
+					<input
+						name="username"
+						type="text"
+						placeholder="Username"
+						autoComplete="username"
+						value={formData.username}
+						onChange={handleChange}
+						className="rounded-xl border border-green-300 bg-white px-4 py-2.5 text-green-900 outline-none focus:border-green-600"
+					/>
+					<input
+						name="password"
+						type="password"
+						placeholder="Password"
+						autoComplete="new-password"
+						value={formData.password}
+						onChange={handleChange}
+						className="rounded-xl border border-green-300 bg-white px-4 py-2.5 text-green-900 outline-none focus:border-green-600"
+					/>
+					<input
+						name="confirmPassword"
+						type="password"
+						placeholder="Confirm Password"
+						autoComplete="new-password"
+						value={formData.confirmPassword}
+						onChange={handleChange}
+						className="rounded-xl border border-green-300 bg-white px-4 py-2.5 text-green-900 outline-none focus:border-green-600"
+					/>
+					{error && (
+						<p role="alert" className="text-sm text-red-700">
+							{error}
+						</p>
+					)}
+					<Button
+						type="submit"
+						title={submitting ? "Creating account..." : "Create Account"}
+						disabled={submitting}
+						className="bg-green-600 py-2.5 text-white hover:bg-green-700"
+					/>
+				</form>
+				<p className="mt-4 text-center text-sm text-green-800">
+					Already have an account?{" "}
+					<Link href="/login" className="font-medium underline">
+						Log In
+					</Link>
+				</p>
 			</div>
-		</div>
+		</main>
 	);
 }
