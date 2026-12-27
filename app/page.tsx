@@ -1,48 +1,132 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
+
 import Button from "./component/button/button";
+import { useAuth } from "./context/auth-context";
+import { ApiError, buildShortUrl, shortenUrl } from "./lib/api";
 
 export default function Home() {
+	const { token, isAuthenticated, logout } = useAuth();
+	const [inputUrl, setInputUrl] = useState("");
+	const [shortUrl, setShortUrl] = useState<string | null>(null);
+	const [copied, setCopied] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const [submitting, setSubmitting] = useState(false);
 
-	const onSubmit = () =>
-		window.alert("functions are temporarily unavailable");
+	const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
+		setError(null);
+		setCopied(false);
+
+		const trimmed = inputUrl.trim();
+		if (!trimmed) {
+			setError("Please enter a URL to shorten.");
+			return;
+		}
+
+		if (!isAuthenticated || !token) {
+			setError("Please log in to shorten URLs.");
+			return;
+		}
+
+		setSubmitting(true);
+		try {
+			const result = await shortenUrl(trimmed, token);
+			setShortUrl(buildShortUrl(result.token));
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 401) {
+				logout();
+				setError("Your session expired. Please log in again.");
+			} else {
+				setError(err instanceof ApiError ? err.message : "Failed to shorten URL.");
+			}
+		} finally {
+			setSubmitting(false);
+		}
+	};
+
+	const handleCopy = async () => {
+		if (!shortUrl) return;
+		try {
+			await navigator.clipboard.writeText(shortUrl);
+			setCopied(true);
+		} catch {
+			setError("Could not copy automatically — please copy the link manually.");
+		}
+	};
 
 	return (
-		<main className="w-screen h-screen flex flex-col gap-6 text-center justify-center items-center px-5">
-			<h1 className="text-8xl font-bold">Shrink your <span className="text-green-400">Links</span></h1>
-			<p className="text-center min-w-full px-3">
-				The high-performance URL management platform built for modern
-				development teams. Precise, authoritative, and frictionless redirection at scale.
+		<main className="flex flex-1 flex-col items-center justify-center gap-6 px-5 py-16 text-center">
+			<h1 className="text-5xl font-bold sm:text-7xl">
+				Shrink your <span className="text-green-500">Links</span>
+			</h1>
+			<p className="max-w-2xl text-green-800">
+				A fast, straightforward URL shortener for clean, shareable links.
 			</p>
-			<div
-				className="
-						bg-green-50
-						text-green-900
-						min-w-[50%]
-						flex
-						items-center
-						gap-4
-						p-2
-						rounded-2xl
-						focus-within:shadow-[3px_3px_5px_rgba(0,128,0,0.207),-3px_-3px_5px_rgba(0,128,0,0.367)]">
-				<span className="p-2 select-none">🔗</span>
 
+			<form
+				onSubmit={handleSubmit}
+				className="flex w-full max-w-2xl items-center gap-3 rounded-2xl bg-green-50 p-2 text-green-900 shadow-sm focus-within:ring-2 focus-within:ring-green-400"
+			>
+				<span className="select-none pl-2" aria-hidden="true">
+					🔗
+				</span>
 				<input
-					type="text"
-					name="inputURl"
-					id="inputURl"
-					placeholder="Shrink your URL"
-					className="flex-1 text-center py-3 outline-none bg-transparent"
+					type="url"
+					name="inputUrl"
+					id="inputUrl"
+					value={inputUrl}
+					onChange={(e) => setInputUrl(e.target.value)}
+					placeholder="https://example.com/very/long/link"
+					aria-label="URL to shorten"
+					className="flex-1 bg-transparent py-3 text-center outline-none"
 				/>
-
 				<Button
-					title="➜"
+					title={submitting ? "..." : "Shrink"}
 					type="submit"
-					onClick={onSubmit}
-					className="p-5 bg-transparent hover:shadow-[3px 3px 5px rgba(0, 128, 0, 0.207), -3px -3px 5px rgba(0, 128, 0, 0.367)]
-					hover:bg-green-400 hover:shadow-none"
+					disabled={submitting}
+					className="bg-green-600 px-5 py-2.5 text-white hover:bg-green-700"
 				/>
-			</div>
-		</main >
-	)
+			</form>
+
+			{!isAuthenticated && (
+				<p className="text-sm text-green-800">
+					<Link href="/login" className="font-medium underline">
+						Log in
+					</Link>{" "}
+					or{" "}
+					<Link href="/signup" className="font-medium underline">
+						create an account
+					</Link>{" "}
+					to shorten URLs.
+				</p>
+			)}
+
+			{error && (
+				<p role="alert" className="text-sm text-red-700">
+					{error}
+				</p>
+			)}
+
+			{shortUrl && (
+				<div className="flex flex-wrap items-center justify-center gap-3 rounded-xl border border-green-300 bg-green-50 px-5 py-3">
+					<a
+						href={shortUrl}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="font-medium text-green-700 underline"
+					>
+						{shortUrl}
+					</a>
+					<Button
+						title={copied ? "Copied!" : "Copy"}
+						onClick={handleCopy}
+						className="bg-green-600 px-3 py-1.5 text-sm text-white hover:bg-green-700"
+					/>
+				</div>
+			)}
+		</main>
+	);
 }
