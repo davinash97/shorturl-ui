@@ -1,24 +1,24 @@
-import React from "react"
+import Link from "next/link";
 
-export default React.memo(function Footer() {
+export default function Footer() {
 	return (
-		<footer className="w-screen flex flex-row text-center justify-between items-center bg-green-100 py-2 px-1">
-			<div className="flex justify-between flex-initial items-center w-full gap-3 px-3">
-				<div className="w-full flex flex-col py-3 gap-1 text-left">
-					<span className="text-md">
-						Shrink URL
-					</span>
-					<span className="text-sm">
-						© 2024 Shrink Link. Built with love by <span>davinash97</span>
+		<footer className="w-full bg-green-100 px-6 py-4 text-green-900">
+			<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+				<div className="flex flex-col gap-0.5 text-left">
+					<span className="text-base font-medium">Shrink URL</span>
+					<span className="text-sm text-green-800">
+						© {new Date().getFullYear()} Shrink Link. Built by davinash97.
 					</span>
 				</div>
-				<div>
-					<ol className="flex gap-3">
-						<li>Privacy</li>
-						<li>Status</li>
-					</ol>
-				</div>
+				<nav className="flex items-center gap-4 text-sm">
+					<Link href="/about" className="hover:underline">
+						About
+					</Link>
+					<Link href="/contact" className="hover:underline">
+						Contact
+					</Link>
+				</nav>
 			</div>
 		</footer>
-	)
-})
+	);
+}

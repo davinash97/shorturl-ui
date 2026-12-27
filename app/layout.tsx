@@ -22,13 +22,10 @@ export default function RootLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<html
-			lang="en"
-			className={`${openSans.variable}
-			flex h-full antialiased w-screen items-center selection:bg-[#c4ffd9]`}>
-			<body className="min-h-full flex flex-col">
+		<html lang="en" className={`${openSans.variable} antialiased selection:bg-[#c4ffd9]`}>
+			<body className="min-h-screen flex flex-col">
 				<Header />
-				{children}
+				<div className="flex-1 flex flex-col">{children}</div>
 				<Footer />
 			</body>
 		</html>

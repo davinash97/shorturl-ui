@@ -1,29 +1,20 @@
-import React from "react";
 import ButtonInterface from "./button-interface";
 
-export default React.memo(function Button({
+export default function Button({
 	title,
-	className,
-	bgColor,
-	textColor,
-	type,
+	className = "",
+	type = "button",
+	disabled = false,
 	onClick,
-	fontSize,
-	borderRadius
 }: ButtonInterface) {
 	return (
 		<button
 			type={type}
+			disabled={disabled}
 			onClick={onClick}
-			className={`${className ?? ""} cursor-pointer`}
-			style={{
-				backgroundColor: bgColor,
-				color: textColor,
-				fontSize: fontSize ? `${fontSize}px` : "15px",
-				borderRadius: borderRadius ? `${borderRadius}px` : "10px",
-			}}
+			className={`cursor-pointer rounded-xl px-4 py-2 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
 		>
 			{title}
 		</button>
 	);
-});
+}

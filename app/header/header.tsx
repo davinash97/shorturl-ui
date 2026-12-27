@@ -1,30 +1,31 @@
 "use client";
 
-import React from "react";
+import Link from "next/link";
 
-import Button from "../component/button/button";
-
-import { useNavigation } from "../utils/navigation";
-
-export default React.memo(function Header() {
-
-	const navigate = useNavigation();
-
+export default function Header() {
 	return (
-		<header className="absolute top-0 w-screen flex flex-row text-center justify-between items-center bg-green-100 py-2 px-1">
-			<div className="flex justify-center items-center gap-3">
-				<div className="text-base px-4 py-3">
-					<a href="/">Shrink URL</a>
-				</div>
-				<div>
-					<ol className="flex gap-3">
-						{/* <li><a href="/">Home</a></li> */}
-						<li><a href="/about">About</a></li>
-						<li><a href="/contact">Contact</a></li>
-					</ol>
-				</div>
+		<header className="w-full flex items-center justify-between bg-green-100 px-6 py-3">
+			<div className="flex items-center gap-6">
+				<Link href="/" className="text-lg font-semibold text-green-900">
+					Shrink URL
+				</Link>
+				<nav className="flex items-center gap-4 text-sm text-green-900">
+					<Link href="/about" className="hover:underline">
+						About
+					</Link>
+					<Link href="/contact" className="hover:underline">
+						Contact
+					</Link>
+				</nav>
 			</div>
-			<div><Button title="Get Started" textColor="#EFEFFF" className="bg-green-500 px-4 py-2" onClick={() => navigate("signup")} /></div>
+			<div className="flex items-center gap-3">
+				<Link
+					href="/signup"
+					className="rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 transition-colors"
+				>
+					Get Started
+				</Link>
+			</div>
 		</header>
-	)
-})
+	);
+}
