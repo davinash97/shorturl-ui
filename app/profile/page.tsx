@@ -123,12 +123,8 @@ export default function ProfilePage() {
 		setSubmitting(true);
 		try {
 			await deleteUserProfile(password, token);
-			setProfile(null);
-			setFirstName("");
-			setLastName("");
-			setPassword("");
-			setMessage("Profile deleted.");
-			router.refresh();
+			logout();
+			router.push("/");
 		} catch (err) {
 			setError(err instanceof ApiError ? err.message : "Failed to delete profile.");
 		} finally {
